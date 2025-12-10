@@ -1,0 +1,7 @@
+{
+  "name": "search.potato",
+  "service_pubkey": "ed25519:SEARCH_SERVICE_PUBKEY",
+  "updated": "2025-01-01T12:00:00Z",
+  "signature": "DEMO_SIGNATURE_PLACEHOLDER"
+}
+

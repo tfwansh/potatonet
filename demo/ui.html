@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PotatoNet Demo</title>
+    <style>
+      body { font-family: sans-serif; max-width: 800px; margin: 32px auto; }
+      textarea { width: 100%; height: 80px; }
+      button { padding: 8px 16px; margin-top: 8px; }
+      .result { border: 1px solid #ddd; padding: 12px; margin-top: 12px; }
+      code { background: #f5f5f5; padding: 2px 4px; }
+    </style>
+  </head>
+  <body>
+    <h1>PotatoNet MVP Demo</h1>
+    <p>This page talks only to your local <code>potatod</code> API at <code>http://127.0.0.1:8080</code>. No clearnet calls.</p>
+
+    <section>
+      <h2>Resolve .potato</h2>
+      <input id="name" value="search.potato" />
+      <button onclick="doResolve()">Resolve</button>
+      <pre id="resolveOut"></pre>
+    </section>
+
+    <section>
+      <h2>Semantic Search</h2>
+      <textarea id="query" placeholder="Type a query"></textarea>
+      <button onclick="doSearch()">Send Search</button>
+      <div id="searchOut"></div>
+    </section>
+
+    <section>
+      <h2>Toxicity Check</h2>
+      <textarea id="tox" placeholder="Type text to test"></textarea>
+      <button onclick="doToxic()">Check</button>
+      <div id="toxOut"></div>
+    </section>
+
+    <script>
+      const API = "http://127.0.0.1:8080";
+      const REGISTRY_URL = "registry/registry.json";
+      const EMBED_DIM = 128;
+
+      function hashEmbedding(text) {
+        // Lightweight deterministic hash-based embedding (browser-safe, sync)
+        let h1 = 0x811c9dc5;
+        let h2 = 0x811c9dc5 ^ 0xdeadbeef;
+        for (let i = 0; i < text.length; i++) {
+          const c = text.charCodeAt(i);
+          h1 = Math.imul(h1 ^ c, 0x01000193);
+          h2 = Math.imul(h2 ^ (c + i), 0x01000197);
+        }
+        const out = [];
+        for (let i = 0; i < EMBED_DIM; i++) {
+          h1 ^= h1 << 13; h1 ^= h1 >> 7; h1 ^= h1 << 17;
+          h2 ^= h2 << 13; h2 ^= h2 >> 7; h2 ^= h2 << 17;
+          const val = ((h1 ^ h2) >>> 0) % 256;
+          out.push(val / 255 - 0.5);
+        }
+        return out;
+      }
+
+      async function loadRegistry() {
+        const resp = await fetch(REGISTRY_URL);
+        return resp.json();
+      }
+
+      async function doResolve() {
+        const name = document.getElementById("name").value;
+        const reg = await loadRegistry();
+        if (reg.name !== name) {
+          document.getElementById("resolveOut").textContent = "not found";
+          return;
+        }
+        document.getElementById("resolveOut").textContent = JSON.stringify(reg, null, 2);
+      }
+
+      async function doSearch() {
+        const q = document.getElementById("query").value;
+        const reg = await loadRegistry();
+        const emb = hashEmbedding(q);
+        const body = { query: q, embedding: emb, top_k: 5 };
+        try {
+          const resp = await fetch(`${API}/send?service_key=${encodeURIComponent(reg.service_pubkey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          const data = await resp.json();
+          document.getElementById("searchOut").textContent = JSON.stringify(data, null, 2);
+        } catch (e) {
+          document.getElementById("searchOut").textContent = "failed: " + e;
+        }
+      }
+
+      function doToxic() {
+        const txt = document.getElementById("tox").value.toLowerCase();
+        const bad = ["hate", "kill", "stupid", "idiot", "racist", "violent"];
+        const hits = bad.filter(w => txt.includes(w)).length;
+        const score = Math.min(1, hits / bad.length);
+        document.getElementById("toxOut").textContent = score >= 0.6 ? "Flagged" : "Clean";
+      }
+    </script>
+  </body>
+</html>
+

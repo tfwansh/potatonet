@@ -1,0 +1,13 @@
+[
+  "PotatoNet is a privacy-first overlay for .potato names.",
+  "Semantic search uses embeddings computed locally.",
+  "Toxicity filtering protects the network from abuse.",
+  "Registry entries are PGP signed and distributed in-overlay.",
+  "Three-hop circuits provide basic source hiding.",
+  "Clients avoid DNS entirely by resolving via the signed registry.",
+  "Embeddings stay local; only vectors are sent to search.potato.",
+  "Services are identified by static Ed25519 public keys.",
+  "The registry is the only central piece and is signed for trust.",
+  "Local UI and CLI demonstrate resolution, search, and publish."
+]
+
